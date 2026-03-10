@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
-  "description": "Standalone Windows manager for Codex desktop shared-history multi-account switching.",
+  "description": "Windows desktop utility for switching Codex Desktop accounts while keeping one shared conversation history.",
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
