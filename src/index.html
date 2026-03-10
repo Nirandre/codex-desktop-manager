@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self';"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Codex Desktop Multi-Account Manager</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <section class="hero">
+        <div>
+          <h1>Codex Desktop Multi-Account Manager</h1>
+          <p>Keep one shared desktop history and switch account quota on demand.</p>
+        </div>
+        <div id="status" class="status" data-tone="info">Starting...</div>
+      </section>
+
+      <section class="summary-grid">
+        <article class="summary-card">
+          <h2>Active Account</h2>
+          <div class="summary-pair"><span>Email</span><strong id="active-email">-</strong></div>
+          <div class="summary-pair"><span>Plan</span><strong id="active-plan">-</strong></div>
+          <div class="summary-pair"><span>Label</span><strong id="active-label">-</strong></div>
+          <div class="summary-pair"><span>Vault Status</span><strong id="active-known">-</strong></div>
+        </article>
+
+        <article class="summary-card">
+          <h2>Environment</h2>
+          <div class="summary-pair"><span>Active Home</span><code id="desktop-home" class="path-chip">-</code></div>
+          <div class="summary-pair"><span>Accounts Vault</span><code id="accounts-root" class="path-chip">-</code></div>
+          <div class="summary-pair"><span>Desktop App</span><code id="desktop-exe" class="path-chip">-</code></div>
+          <div class="summary-pair"><span>Saved Accounts</span><strong id="account-count">0</strong></div>
+        </article>
+      </section>
+
+      <section class="toolbar">
+        <button id="import-current">Import Current Desktop Account</button>
+        <button id="run-switch-test" class="button-secondary">Run Switch Test (after importing two accounts)</button>
+        <button id="open-home" class="button-secondary">Open Active Home</button>
+        <button id="open-vault" class="button-secondary">Open Accounts Vault</button>
+      </section>
+
+      <section id="warning-panel" class="warning-panel warning-panel--hidden">
+        <h2>Status Warning</h2>
+        <p id="warning-text"></p>
+      </section>
+
+      <section id="test-report-panel" class="warning-panel warning-panel--hidden">
+        <h2>Test Report</h2>
+        <div class="summary-pair"><span>Starting Account</span><strong id="test-from">-</strong></div>
+        <div class="summary-pair"><span>Target Account</span><strong id="test-target">-</strong></div>
+        <div class="summary-pair"><span>Final Account</span><strong id="test-final">-</strong></div>
+        <div class="summary-pair"><span>Result</span><strong id="test-status">-</strong></div>
+        <div class="report-steps">
+          <span>Steps</span>
+          <ul id="test-steps"></ul>
+        </div>
+      </section>
+
+      <section>
+        <div class="section-header">
+          <h2>Saved Accounts</h2>
+          <p>Switching replaces `auth.json`, restores desktop runtime state, and fully restarts Codex Desktop.</p>
+        </div>
+        <div id="accounts" class="accounts"></div>
+      </section>
+    </main>
+
+    <script src="./renderer.js"></script>
+  </body>
+</html>
