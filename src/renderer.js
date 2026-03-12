@@ -13,7 +13,7 @@ function getAccountIdentity(account) {
     return "Not signed in";
   }
 
-  return account.email || account.chatgpt_user_id || "Signed in (email unavailable)";
+  return account.email || "Email unavailable";
 }
 
 function renderTestReport() {
@@ -62,13 +62,14 @@ function createAccountCard(account, activeAccount, actions) {
 
   const title = document.createElement("div");
   title.className = "account-card__title";
-  title.textContent = account.label || getAccountIdentity(account);
+  title.textContent = account.label || account.email || account.chatgpt_user_id || "Saved account";
   article.appendChild(title);
 
   const meta = document.createElement("div");
   meta.className = "account-card__meta";
   meta.innerHTML = `
     <div>${getAccountIdentity(account)}</div>
+    <div>${account.chatgpt_user_id ? `user id: ${account.chatgpt_user_id}` : ""}</div>
     <div>plan: ${account.plan || "unknown"}</div>
     <div>imported: ${formatTime(account.last_imported_at)}</div>
     <div>last activated: ${formatTime(account.last_activated_at)}</div>

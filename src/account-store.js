@@ -5,9 +5,9 @@ const {
   ACCOUNTS_ROOT,
   ACCOUNTS_INDEX_PATH,
   ACTIVE_AUTH_PATH,
-  DESKTOP_PACKAGE_CACHE,
   PACKAGE_AUTH_RELATIVE_PATHS,
 } = require("./constants");
+const { getBestDesktopRuntimeRoot } = require("./desktop-app-locator");
 const { readCurrentDesktopAccountMeta } = require("./desktop-state");
 const { extractAccountMetaFromAuth, buildAccountSlug } = require("./jwt");
 
@@ -113,10 +113,11 @@ function removeFileOrDirectory(targetPath) {
 
 async function snapshotDesktopPackageState(slug) {
   const targetRoot = getAccountPackageStateDir(slug);
+  const runtimeRoot = getBestDesktopRuntimeRoot();
   ensureDir(targetRoot);
 
   for (const relativePath of PACKAGE_AUTH_RELATIVE_PATHS) {
-    const sourcePath = path.join(DESKTOP_PACKAGE_CACHE, relativePath);
+    const sourcePath = path.join(runtimeRoot, relativePath);
     const targetPath = path.join(targetRoot, relativePath);
     removeFileOrDirectory(targetPath);
     if (fs.existsSync(sourcePath)) {
@@ -127,13 +128,14 @@ async function snapshotDesktopPackageState(slug) {
 
 async function restoreDesktopPackageState(slug) {
   const sourceRoot = getAccountPackageStateDir(slug);
+  const runtimeRoot = getBestDesktopRuntimeRoot();
   if (!fs.existsSync(sourceRoot)) {
     throw new Error("Saved desktop package state does not exist.");
   }
 
   for (const relativePath of PACKAGE_AUTH_RELATIVE_PATHS) {
     const sourcePath = path.join(sourceRoot, relativePath);
-    const targetPath = path.join(DESKTOP_PACKAGE_CACHE, relativePath);
+    const targetPath = path.join(runtimeRoot, relativePath);
     removeFileOrDirectory(targetPath);
     if (fs.existsSync(sourcePath)) {
       await copyWithRetry(sourcePath, targetPath);

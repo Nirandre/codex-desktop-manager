@@ -13,13 +13,9 @@ const {
   DESKTOP_PACKAGE_CACHE,
 } = require("./constants");
 const { readJson, getAccountAuthPath } = require("./account-store");
+const { APP_ID, findDesktopExecutable } = require("./desktop-app-locator");
 const { readDesktopPackageAccountMeta } = require("./desktop-state");
 const { extractAccountMetaFromAuth } = require("./jwt");
-
-const WINDOWS_PACKAGE_ROOT = "C:\\Program Files\\WindowsApps";
-const PACKAGE_PREFIX = "OpenAI.Codex_";
-const PACKAGE_SUFFIX = "_x64__2p2nqsd0c76g0";
-const APP_ID = "shell:AppsFolder\\OpenAI.Codex_2p2nqsd0c76g0!App";
 
 function ensureDesktopHome() {
   fs.mkdirSync(DESKTOP_HOME, { recursive: true });
@@ -84,51 +80,6 @@ function getRunningDesktopUserId() {
       }
     } catch {
       // ignored
-    }
-  }
-
-  return null;
-}
-
-function compareVersions(left, right) {
-  const leftParts = left.split(".").map((value) => Number.parseInt(value, 10) || 0);
-  const rightParts = right.split(".").map((value) => Number.parseInt(value, 10) || 0);
-  const maxLength = Math.max(leftParts.length, rightParts.length);
-
-  for (let index = 0; index < maxLength; index += 1) {
-    const leftValue = leftParts[index] || 0;
-    const rightValue = rightParts[index] || 0;
-    if (leftValue !== rightValue) {
-      return rightValue - leftValue;
-    }
-  }
-
-  return 0;
-}
-
-function findDesktopExecutable() {
-  if (!fs.existsSync(WINDOWS_PACKAGE_ROOT)) {
-    return null;
-  }
-
-  const candidates = fs
-    .readdirSync(WINDOWS_PACKAGE_ROOT, { withFileTypes: true })
-    .filter(
-      (entry) =>
-        entry.isDirectory() &&
-        entry.name.startsWith(PACKAGE_PREFIX) &&
-        entry.name.endsWith(PACKAGE_SUFFIX),
-    )
-    .map((entry) => ({
-      folder: entry.name,
-      version: entry.name.slice(PACKAGE_PREFIX.length, -PACKAGE_SUFFIX.length),
-    }))
-    .sort((left, right) => compareVersions(left.version, right.version));
-
-  for (const candidate of candidates) {
-    const exePath = path.join(WINDOWS_PACKAGE_ROOT, candidate.folder, "app", "Codex.exe");
-    if (fs.existsSync(exePath)) {
-      return exePath;
     }
   }
 

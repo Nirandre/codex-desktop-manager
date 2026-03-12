@@ -1,13 +1,13 @@
 const fs = require("fs");
-const os = require("os");
 const path = require("path");
 const { spawn } = require("child_process");
 
 const { DESKTOP_HOME, DESKTOP_PACKAGE_CACHE } = require("./constants");
-
-const WINDOWS_PACKAGE_ROOT = "C:\\Program Files\\WindowsApps";
-const PACKAGE_PREFIX = "OpenAI.Codex_";
-const PACKAGE_SUFFIX = "_x64__2p2nqsd0c76g0";
+const {
+  findDesktopAppServerBinary,
+  getBestDesktopRuntimeRoot,
+  getDesktopRuntimeRoots,
+} = require("./desktop-app-locator");
 
 function readJsonIfExists(filePath) {
   if (!fs.existsSync(filePath)) {
@@ -33,64 +33,13 @@ function readTextIfExists(filePath) {
   }
 }
 
-function compareVersions(left, right) {
-  const leftParts = left.split(".").map((value) => Number.parseInt(value, 10) || 0);
-  const rightParts = right.split(".").map((value) => Number.parseInt(value, 10) || 0);
-  const maxLength = Math.max(leftParts.length, rightParts.length);
-
-  for (let index = 0; index < maxLength; index += 1) {
-    const leftValue = leftParts[index] || 0;
-    const rightValue = rightParts[index] || 0;
-    if (leftValue !== rightValue) {
-      return rightValue - leftValue;
-    }
-  }
-
-  return 0;
-}
-
-function findDesktopAppServerBinary() {
-  if (!fs.existsSync(WINDOWS_PACKAGE_ROOT)) {
-    return null;
-  }
-
-  const candidates = fs
-    .readdirSync(WINDOWS_PACKAGE_ROOT, { withFileTypes: true })
-    .filter(
-      (entry) =>
-        entry.isDirectory() &&
-        entry.name.startsWith(PACKAGE_PREFIX) &&
-        entry.name.endsWith(PACKAGE_SUFFIX),
-    )
-    .map((entry) => ({
-      folder: entry.name,
-      version: entry.name.slice(PACKAGE_PREFIX.length, -PACKAGE_SUFFIX.length),
-    }))
-    .sort((left, right) => compareVersions(left.version, right.version));
-
-  for (const candidate of candidates) {
-    const probePath = path.join(
-      WINDOWS_PACKAGE_ROOT,
-      candidate.folder,
-      "app",
-      "resources",
-      "codex.exe",
-    );
-    if (fs.existsSync(probePath)) {
-      return probePath;
-    }
-  }
-
-  return null;
-}
-
 function ensureAppServerProbeBinary() {
   const sourcePath = findDesktopAppServerBinary();
   if (!sourcePath) {
     return null;
   }
 
-  const probeDir = path.join(os.tmpdir(), "codex-desktop-manager");
+  const probeDir = path.join(process.env.TEMP || process.cwd(), "codex-desktop-manager");
   fs.mkdirSync(probeDir, { recursive: true });
   const probePath = path.join(
     probeDir,
@@ -125,13 +74,13 @@ function firstCapture(texts, pattern) {
   return "";
 }
 
-function readDesktopPackageAccountMeta({ packageCachePath = DESKTOP_PACKAGE_CACHE } = {}) {
-  const scopePath = path.join(packageCachePath, "sentry", "scope_v3.json");
+function readMetaFromRuntimeRoot(runtimeRoot) {
+  const scopePath = path.join(runtimeRoot, "sentry", "scope_v3.json");
   const scope = readJsonIfExists(scopePath);
   const scopeUser = scope?.scope?.user || {};
   const scopeText = scope ? JSON.stringify(scope) : "";
   const levelDbTexts = collectLevelDbTexts(
-    path.join(packageCachePath, "Local Storage", "leveldb"),
+    path.join(runtimeRoot, "Local Storage", "leveldb"),
   );
   const candidateTexts = [scopeText, ...levelDbTexts].filter(Boolean);
 
@@ -166,10 +115,36 @@ function readDesktopPackageAccountMeta({ packageCachePath = DESKTOP_PACKAGE_CACH
   };
 }
 
+function readDesktopPackageAccountMeta({ packageCachePath = null } = {}) {
+  const roots = packageCachePath
+    ? [packageCachePath]
+    : [getBestDesktopRuntimeRoot(), ...getDesktopRuntimeRoots()];
+
+  for (const root of roots) {
+    if (!root) {
+      continue;
+    }
+    const meta = readMetaFromRuntimeRoot(root);
+    if (meta) {
+      return meta;
+    }
+  }
+
+  return null;
+}
+
 async function readDesktopAppServerAccountMeta() {
   const probePath = ensureAppServerProbeBinary();
   if (!probePath) {
     return null;
+  }
+
+  const authPath = path.join(DESKTOP_HOME, "auth.json");
+  const childEnv = { ...process.env };
+  if (fs.existsSync(authPath)) {
+    childEnv.CODEX_HOME = DESKTOP_HOME;
+  } else {
+    delete childEnv.CODEX_HOME;
   }
 
   return new Promise((resolve) => {
@@ -178,10 +153,7 @@ async function readDesktopAppServerAccountMeta() {
       ["app-server", "--listen", "stdio://", "--analytics-default-enabled"],
       {
         stdio: ["pipe", "pipe", "pipe"],
-        env: {
-          ...process.env,
-          CODEX_HOME: DESKTOP_HOME,
-        },
+        env: childEnv,
         windowsHide: true,
       },
     );
